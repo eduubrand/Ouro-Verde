@@ -1,0 +1,14 @@
+/* Configuracao da hospedagem (Cloudflare Workers) */
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    "name": "ouro-verde", // precisa ser igual ao nome do projeto no painel da Cloudflare
+    "main": "servidor/worker.js",
+    "compatibility_date": "2026-08-01",
+    "compatibility_flags": ["nodejs_compat"],
+    "assets": {
+        "directory": "dist",
+        "not_found_handling": "single-page-application", // /meus-pedidos etc.: quem resolve e o React
+        "run_worker_first": ["/api/*"]
+    },
+    "observability": { "enabled": true } // guarda os logs de erro
+}

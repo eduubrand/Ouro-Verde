@@ -1,0 +1,6 @@
+node_modules
+dist
+dados-locais
+.wrangler
+.env
+.dev.vars
