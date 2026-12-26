@@ -27,7 +27,7 @@ export default function Pedidos() {
     const colunas = [
         { titulo: "#", celula: (r) => r.idReserva },
         { titulo: "Cliente", celula: (r) => r.cliente.nome },
-        { titulo: "Espaço / itens", celula: resumoItens },
+        { titulo: "Itens", celula: resumoItens },
         { titulo: "Evento", celula: (r) => dataBR(r.dataEvento) },
         { titulo: "Entrega", celula: (r) => nomeEntrega(r.tipoEntrega) },
         { titulo: "Total", celula: (r) => <strong>{moeda(r.valorTotal)}</strong> },

@@ -16,8 +16,16 @@ function FormProduto({ produto, categorias, aoSalvar, aoCancelar }) {
             nome: campos.nome, imagem: campos.imagem,
             preco: Number(campos.preco), estoque: Number(campos.estoque), idCategoria: Number(campos.idCategoria)
         };
-        if (produto) await chamarApi(`/materiais/${produto.id}`, "PUT", dados);
-        else await chamarApi("/materiais", "POST", dados);
+        if (produto) {
+            const salvarProduto = (extra) => chamarApi(`/materiais/${produto.id}`, "PUT", { ...dados, ...extra });
+            try {
+                await salvarProduto();
+            } catch (e) {
+                // Estoque menor que o ja reservado: pode ser verdade (peca quebrou), entao so avisa.
+                if (e.status !== 409 || !window.confirm(`${e.message}\n\nSalvar mesmo assim?`)) throw e;
+                await salvarProduto({ confirmarEstoque: true });
+            }
+        } else await chamarApi("/materiais", "POST", dados);
         formulario.reset();
         aoSalvar();
     });

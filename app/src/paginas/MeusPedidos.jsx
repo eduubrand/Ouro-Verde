@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useDados } from "../api.js";
 import PaginaInterna from "../componentes/PaginaInterna.jsx";
 import Status from "../componentes/Status.jsx";
@@ -6,7 +7,7 @@ import { useSessao } from "../contextos/Sessao.jsx";
 import { dataBR, moeda, nomeEntrega, nomePagamento } from "../formatos.js";
 
 const COLUNAS = [
-    { titulo: "Pedido", celula: (r) => <>#{r.idReserva}<br /><small>feito em {dataBR(r.dataSolicitacao)}</small></> },
+    { titulo: "Pedido", celula: (r) => <><Link to={`/pedido/${r.idReserva}`}>#{r.idReserva} · ver</Link><br /><small>feito em {dataBR(r.dataSolicitacao)}</small></> },
     { titulo: "Evento", celula: (r) => dataBR(r.dataEvento) },
     {
         titulo: "Itens", celula: (r) => (
@@ -21,7 +22,8 @@ const COLUNAS = [
     {
         titulo: "Pagamento", celula: (r) => {
             const pagas = r.parcelas.filter((p) => p.status === "PAGO").length;
-            return <>{nomePagamento(r.formaPagamento)}<br /><small>{pagas}/{r.parcelas.length} parcela(s) paga(s)</small></>;
+            return <>{nomePagamento(r.formaPagamento)}<br /><small>{pagas}/{r.parcelas.length} parcela(s) paga(s)</small>
+                {r.pagarAte && <><br /><small>pague até {dataBR(r.pagarAte)}</small></>}</>;
         }
     },
     { titulo: "Total", celula: (r) => <strong>{moeda(r.valorTotal)}</strong> }

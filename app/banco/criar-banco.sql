@@ -74,6 +74,7 @@ CREATE TABLE reserva (
     tipo_entrega     VARCHAR(20) NOT NULL DEFAULT 'RETIRADA',
     forma_pagamento  VARCHAR(20) NOT NULL DEFAULT 'PIX',
     valor_total      NUMERIC(10, 2),
+    endereco_entrega VARCHAR(300), -- so quando tipo_entrega = ENTREGA
     CONSTRAINT fk_cliente_reserva FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente),
     CONSTRAINT fk_servico_reserva FOREIGN KEY (id_servico) REFERENCES servico(id_servico)
 );

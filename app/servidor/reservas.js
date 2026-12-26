@@ -1,12 +1,24 @@
 /* Regras de negocio das reservas (antes: ReservaService.java). */
 
 import { consultar, transacao } from "./banco.js";
-import { dataValida, formatarBR, hoje, somarMeses } from "./datas.js";
-import { ErroApi, naoEncontrado, regraQuebrada } from "./erros.js";
+import { dataValida, formatarBR, hoje, maxParcelas, somarMeses } from "./datas.js";
+import { ErroApi, naoEncontrado, regraQuebrada, textoObrigatorio } from "./erros.js";
 
 const STATUS = ["PENDENTE", "CONFIRMADO", "EM_ANDAMENTO", "CONCLUIDO", "CANCELADO"];
 const STATUS_FINAIS = ["CONCLUIDO", "CANCELADO"];
-const MAX_PARCELAS = 3;
+
+/* ---------------- PRAZO DO PIX ----------------
+   Pedido no Pix sem nenhum pagamento segura os itens por 2 dias. Feito no dia 10, vale ate o fim do dia 12.
+   Pagamento presencial nao vence sozinho, porque o combinado e pagar na retirada ou na entrega. */
+const DIAS_PARA_PAGAR = 2;
+const AGUARDANDO_PIX = `r.status = 'PENDENTE' AND r.forma_pagamento = 'PIX' AND NOT EXISTS (
+    SELECT 1 FROM parcela pg WHERE pg.id_reserva = r.id_reserva AND pg.status_pagamento = 'PAGO')`;
+
+/** Chamada antes de ler ou mudar reservas, entao ninguem ve um pedido vencido segurando estoque. */
+function cancelarVencidos() {
+    return consultar(`UPDATE reserva r SET status = 'CANCELADO'
+                       WHERE r.data_solicitacao < $1::date - ${DIAS_PARA_PAGAR} AND ${AGUARDANDO_PIX}`, [hoje()]);
+}
 
 /* ---------------- CONSULTAS ---------------- */
 
@@ -17,6 +29,9 @@ const SQL_RESERVA = `
            to_char(r.data_evento, 'YYYY-MM-DD') AS "dataEvento",
            r.status, r.tipo_entrega AS "tipoEntrega", r.forma_pagamento AS "formaPagamento",
            r.valor_total::float8 AS "valorTotal",
+           r.endereco_entrega AS "enderecoEntrega",
+           CASE WHEN ${AGUARDANDO_PIX}
+                THEN to_char(r.data_solicitacao + ${DIAS_PARA_PAGAR}, 'YYYY-MM-DD') END AS "pagarAte",
            json_build_object('idCliente', c.id_cliente, 'nome', c.nome, 'email', c.email, 'cpfCnpj', c.cpf_cnpj,
                              'rua', c.rua, 'numero', c.numero, 'bairro', c.bairro, 'cidade', c.cidade, 'cep', c.cep,
                              'telefones', (SELECT coalesce(json_agg(t.numero ORDER BY t.id_telefone), '[]')
@@ -34,30 +49,56 @@ const SQL_RESERVA = `
       JOIN cliente c USING (id_cliente)
       JOIN servico s USING (id_servico)`;
 
-export function listarTodas() {
+export async function listarTodas() {
+    await cancelarVencidos();
     return consultar(`${SQL_RESERVA} ORDER BY r.id_reserva DESC`);
 }
 
-export function listarDoCliente(idCliente) {
+export async function listarDoCliente(idCliente) {
+    await cancelarVencidos();
     return consultar(`${SQL_RESERVA} WHERE r.id_cliente = $1 ORDER BY r.id_reserva DESC`, [idCliente]);
 }
 
 export async function buscar(idReserva) {
+    await cancelarVencidos();
     const [reserva] = await consultar(`${SQL_RESERVA} WHERE r.id_reserva = $1`, [idReserva]);
     if (!reserva) throw naoEncontrado(`Pedido não encontrado: ${idReserva}`);
     return reserva;
 }
 
-/** O estoque e o total que a empresa possui. Livre na data = estoque - ja reservado para aquele dia. */
-export function disponibilidade(data) {
+/* O item fica fora no dia do evento, um dia antes e um dia depois. Entao, para uma festa no dia 20,
+   contam os pedidos do dia 20 e tambem os dos dias 19 e 21. Dos vizinhos, conta so o maior:
+   quem volta do dia 19 ja pode sair para o dia 21, sao as mesmas pecas. */
+const RESERVADO = (data) => {
+    const noDia = (dia) => `coalesce(sum(rm.quantidade_alocada) FILTER (WHERE r.data_evento = ${dia}), 0)`;
+    return `(${noDia(`${data}::date`)} + greatest(${noDia(`${data}::date - 1`)}, ${noDia(`${data}::date + 1`)}))`;
+};
+
+/** O estoque e o total que a empresa possui. Livre na data = estoque - reservado. */
+export async function disponibilidade(data) {
     if (!dataValida(data)) throw regraQuebrada("Data inválida.");
+    await cancelarVencidos();
     return consultar(`
         SELECT m.id_material AS "idMaterial",
-               greatest(0, m.quantidade_estoque - coalesce(sum(rm.quantidade_alocada), 0))::int AS disponivel
+               greatest(0, m.quantidade_estoque - ${RESERVADO("$1")})::int AS disponivel
           FROM material m
           LEFT JOIN (reserva_material rm JOIN reserva r ON r.id_reserva = rm.id_reserva
-                     AND r.data_evento = $1 AND r.status <> 'CANCELADO') ON rm.id_material = m.id_material
+                     AND r.data_evento BETWEEN $1::date - 1 AND $1::date + 1 AND r.status <> 'CANCELADO')
+               ON rm.id_material = m.id_material
          GROUP BY m.id_material`, [data]);
+}
+
+/** Maior quantidade deste produto comprometida ao mesmo tempo, de hoje em diante. */
+export async function maiorReserva(idMaterial) {
+    await cancelarVencidos();
+    const [{ maior }] = await consultar(`
+        WITH dia AS (SELECT r.data_evento AS data, sum(rm.quantidade_alocada) AS total
+                       FROM reserva_material rm JOIN reserva r USING (id_reserva)
+                      WHERE rm.id_material = $1 AND r.data_evento >= $2::date - 1 AND r.status <> 'CANCELADO'
+                      GROUP BY r.data_evento)
+        SELECT coalesce(max(a.total + coalesce(b.total, 0)), 0)::int AS maior
+          FROM dia a LEFT JOIN dia b ON b.data = a.data + 1`, [idMaterial, hoje()]);
+    return maior;
 }
 
 /* ---------------- CRIAR PEDIDO ---------------- */
@@ -89,29 +130,31 @@ export function dividirEmParcelas(totalCentavos, quantidade) {
 }
 
 export async function criar(idCliente, pedido) {
-    const { dataEvento, idServico, quantidadeParcelas = 1 } = pedido;
+    const { dataEvento, quantidadeParcelas = 1 } = pedido;
     if (!dataValida(dataEvento)) throw regraQuebrada("Informe a data do evento.");
     if (dataEvento < hoje()) throw regraQuebrada("A data do evento não pode estar no passado.");
-    if (!Number.isInteger(idServico)) throw regraQuebrada("Informe o serviço.");
-    if (!Number.isInteger(quantidadeParcelas) || quantidadeParcelas < 1 || quantidadeParcelas > MAX_PARCELAS) {
-        throw regraQuebrada(`O número de parcelas deve ser entre 1 e ${MAX_PARCELAS}.`);
+    const maximo = maxParcelas(dataEvento);
+    if (!Number.isInteger(quantidadeParcelas) || quantidadeParcelas < 1 || quantidadeParcelas > maximo) {
+        throw regraQuebrada(`Para esta data, o pagamento pode ser em até ${maximo}x: a última parcela não pode vencer depois do evento.`);
     }
     const tipoEntrega = escolher(pedido.tipoEntrega ?? "RETIRADA", ["ENTREGA", "RETIRADA"], "Entrega ou retirada");
+    const enderecoEntrega = tipoEntrega === "ENTREGA"
+        ? textoObrigatorio(pedido.enderecoEntrega, "Informe o endereço do evento para a entrega.") : null;
     const formaPagamento = escolher(pedido.formaPagamento ?? "PIX", ["PIX", "PRESENCIAL"], "Forma de pagamento");
     const itens = agruparItens(pedido.itens);
+    if (itens.length === 0) throw regraQuebrada("Adicione pelo menos um item ao carrinho.");
 
+    await cancelarVencidos();
     const idReserva = await transacao(async (sql) => {
         const [cliente] = await sql("SELECT 1 FROM cliente WHERE id_cliente = $1", [idCliente]);
         if (!cliente) throw new ErroApi(401, "Sua sessão expirou. Entre novamente.");
 
-        const [servico] = await sql("SELECT preco_base::float8 AS preco FROM servico WHERE id_servico = $1", [idServico]);
-        if (!servico) throw naoEncontrado("Serviço não encontrado.");
-        if (itens.length === 0 && servico.preco === 0) {
-            throw regraQuebrada("Adicione pelo menos um item ao carrinho ou escolha um espaço.");
-        }
+        // O banco exige um servico em toda reserva. So alugamos materiais, entao e sempre o de preco 0.
+        const [servico] = await sql("SELECT id_servico AS id FROM servico WHERE preco_base = 0 ORDER BY id_servico LIMIT 1");
+        if (!servico) throw new Error("Falta na tabela servico o registro de preco 0 (Somente Locacao de Materiais).");
 
         // Contas em centavos (numeros inteiros), para nao ter erro de arredondamento.
-        let total = Math.round(servico.preco * 100);
+        let total = 0;
         const alocados = [];
 
         for (const [idMaterial, quantidade] of itens) {
@@ -122,9 +165,9 @@ export async function criar(idCliente, pedido) {
             if (!material) throw naoEncontrado("Um dos produtos do carrinho não existe mais.");
 
             const [{ reservado }] = await sql(`
-                SELECT coalesce(sum(rm.quantidade_alocada), 0)::int AS reservado
+                SELECT ${RESERVADO("$2")}::int AS reservado
                   FROM reserva_material rm JOIN reserva r USING (id_reserva)
-                 WHERE rm.id_material = $1 AND r.data_evento = $2 AND r.status <> 'CANCELADO'`,
+                 WHERE rm.id_material = $1 AND r.data_evento BETWEEN $2::date - 1 AND $2::date + 1 AND r.status <> 'CANCELADO'`,
                 [idMaterial, dataEvento]);
 
             const disponivel = Math.max(0, material.estoque - reservado);
@@ -136,12 +179,17 @@ export async function criar(idCliente, pedido) {
             alocados.push([idMaterial, quantidade, material.preco]);
         }
 
+        // O cliente so paga o que viu na tela. Se o preco mudou no meio do caminho, ele confere antes.
+        if (pedido.valorTotal !== undefined && Math.round(pedido.valorTotal * 100) !== total) {
+            throw new ErroApi(409, "O preço de algum item mudou. Confira o novo total e finalize de novo.");
+        }
+
         const solicitadoEm = hoje();
         const [{ id }] = await sql(`
             INSERT INTO reserva (id_cliente, id_servico, data_solicitacao, data_evento, status,
-                                 tipo_entrega, forma_pagamento, valor_total)
-            VALUES ($1, $2, $3, $4, 'PENDENTE', $5, $6, $7) RETURNING id_reserva AS id`,
-            [idCliente, idServico, solicitadoEm, dataEvento, tipoEntrega, formaPagamento, total / 100]);
+                                 tipo_entrega, forma_pagamento, valor_total, endereco_entrega)
+            VALUES ($1, $2, $3, $4, 'PENDENTE', $5, $6, $7, $8) RETURNING id_reserva AS id`,
+            [idCliente, servico.id, solicitadoEm, dataEvento, tipoEntrega, formaPagamento, total / 100, enderecoEntrega]);
 
         for (const [idMaterial, quantidade, preco] of alocados) {
             await sql(`INSERT INTO reserva_material (id_reserva, id_material, quantidade_alocada, preco_no_momento)
@@ -162,13 +210,16 @@ export async function criar(idCliente, pedido) {
 /* ---------------- ADMIN: STATUS E PAGAMENTO ---------------- */
 
 async function travarReserva(sql, idReserva) {
-    const [reserva] = await sql("SELECT status FROM reserva WHERE id_reserva = $1 FOR UPDATE", [idReserva]);
+    const [reserva] = await sql(`
+        SELECT status, to_char(data_evento, 'YYYY-MM-DD') AS "dataEvento"
+          FROM reserva WHERE id_reserva = $1 FOR UPDATE`, [idReserva]);
     if (!reserva) throw naoEncontrado(`Pedido não encontrado: ${idReserva}`);
     return reserva;
 }
 
 export async function mudarStatus(idReserva, novoStatus) {
     escolher(novoStatus, STATUS, "Status");
+    await cancelarVencidos();
     await transacao(async (sql) => {
         const reserva = await travarReserva(sql, idReserva);
         if (reserva.status === novoStatus) return;
@@ -176,12 +227,16 @@ export async function mudarStatus(idReserva, novoStatus) {
         if (STATUS_FINAIS.includes(reserva.status)) {
             throw regraQuebrada("Pedidos concluídos ou cancelados não podem mais ser alterados.");
         }
+        if (novoStatus === "CONCLUIDO" && reserva.dataEvento > hoje()) {
+            throw regraQuebrada(`O evento é só em ${formatarBR(reserva.dataEvento)}. Conclua o pedido a partir desse dia.`);
+        }
         await sql("UPDATE reserva SET status = $2 WHERE id_reserva = $1", [idReserva, novoStatus]);
     });
     return buscar(idReserva);
 }
 
 export async function pagarParcela(idReserva, numero) {
+    await cancelarVencidos();
     await transacao(async (sql) => {
         const reserva = await travarReserva(sql, idReserva);
         if (reserva.status === "CANCELADO") {

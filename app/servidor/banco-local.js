@@ -15,6 +15,7 @@ async function abrir() {
     if (!rows[0].tabela) {
         await db.exec(await readFile(new URL("../banco/criar-banco.sql", import.meta.url), "utf8"));
     }
+    await db.exec(await readFile(new URL("../banco/atualizar-banco.sql", import.meta.url), "utf8"));
     return {
         consultar: async (sql, valores) => (await db.query(sql, valores)).rows,
         transacao: (tarefa) =>

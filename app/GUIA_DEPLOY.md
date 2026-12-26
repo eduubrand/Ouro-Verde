@@ -37,6 +37,12 @@ No **SQL Editor** do Neon, rode só esta linha. Ela liga a função que protege 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 ```
 
+Rode também esta. Ela cria o lugar onde fica salvo o endereço de cada evento (está em `banco/atualizar-banco.sql`):
+
+```sql
+ALTER TABLE reserva ADD COLUMN IF NOT EXISTS endereco_entrega VARCHAR(300);
+```
+
 **Não rode** o `banco/criar-banco.sql`: ele é só para banco vazio, e as suas tabelas já existem.
 
 ## 3. Colocar os dados reais do buffet

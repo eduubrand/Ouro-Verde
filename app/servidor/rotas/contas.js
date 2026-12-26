@@ -27,7 +27,7 @@ async function entrar(c, tipo) {
     const [conta] = await consultar(`
         SELECT ${id} AS id, senha LIKE '$2a$%' AS "temHash",
                CASE WHEN senha LIKE '$2a$%' THEN crypt($2, senha) = senha ELSE senha = $2 END AS confere
-          FROM ${tabela} WHERE lower(email) = lower($1)`, [String(email ?? "").trim(), senha]);
+          FROM ${tabela} WHERE lower(trim(email)) = lower($1)`, [String(email ?? "").trim(), senha]);
 
     if (!conta?.confere) throw new ErroApi(401, "E-mail ou senha incorretos.");
     if (!conta.temHash) {

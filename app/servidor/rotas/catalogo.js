@@ -1,10 +1,10 @@
-/* Produtos (materiais), categorias e servicos.
+/* Produtos (materiais) e categorias.
    Qualquer pessoa pode ver; so o admin pode mudar. */
 
 import { Hono } from "hono";
 import { consultar } from "../banco.js";
-import { lerId, naoEncontrado, regraQuebrada, textoObrigatorio, textoOpcional } from "../erros.js";
-import { disponibilidade } from "../reservas.js";
+import { ErroApi, lerId, naoEncontrado, regraQuebrada, textoObrigatorio, textoOpcional } from "../erros.js";
+import { disponibilidade, maiorReserva } from "../reservas.js";
 import { exigir } from "../seguranca.js";
 
 export const catalogo = new Hono();
@@ -21,10 +21,6 @@ catalogo.get("/materiais/disponibilidade", async (c) => c.json(await disponibili
 
 catalogo.get("/categorias", async (c) =>
     c.json(await consultar("SELECT id_categoria AS id, nome FROM categoria_material ORDER BY id_categoria")));
-
-catalogo.get("/servicos", async (c) =>
-    c.json(await consultar(`SELECT id_servico AS id, nome, descricao, preco_base::float8 AS preco
-                              FROM servico ORDER BY id_servico`)));
 
 /* ---------------- PRODUTOS (admin) ---------------- */
 
@@ -47,9 +43,16 @@ catalogo.post("/materiais", exigir("admin"), async (c) => {
 });
 
 catalogo.put("/materiais/:id", exigir("admin"), async (c) => {
+    const valores = await validarProduto(c);
+    const id = lerId(c.req.param("id"));
+    const { estoque, confirmarEstoque } = await c.req.json();
+    const reservado = await maiorReserva(id);
+    if (estoque < reservado && !confirmarEstoque) {
+        throw new ErroApi(409, `Já existem ${reservado} unidades reservadas para eventos, e o estoque ficaria em ${estoque}.`);
+    }
     const [produto] = await consultar(`
         UPDATE material SET nome = $1, preco_unitario = $2, quantidade_estoque = $3, id_categoria = $4, url_imagem = $5
-         WHERE id_material = $6 RETURNING id_material AS id`, [...(await validarProduto(c)), lerId(c.req.param("id"))]);
+         WHERE id_material = $6 RETURNING id_material AS id`, [...valores, id]);
     if (!produto) throw naoEncontrado("Produto não encontrado.");
     return c.json(produto);
 });

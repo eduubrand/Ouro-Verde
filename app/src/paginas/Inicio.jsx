@@ -10,7 +10,7 @@ const PASSOS = [
     ["Escolha os itens", "Navegue pelo catálogo e coloque no carrinho o que precisa, na quantidade certa."],
     ["Marque a data", "No fechamento do pedido você vê na hora se os itens estão livres para o dia do evento."],
     ["Entrega ou retirada", "Levamos até o endereço do evento ou você busca com a gente, como preferir."],
-    ["Pague como quiser", "Pix ou pagamento presencial, em até 3 parcelas."]
+    ["Pague como quiser", "Pix ou pagamento presencial, em até 3 parcelas até o dia do evento."]
 ];
 
 function Catalogo() {

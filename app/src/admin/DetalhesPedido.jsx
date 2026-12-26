@@ -38,6 +38,11 @@ export default function DetalhesPedido({ pedido, aoMudar, aoFechar }) {
     function salvarStatus() {
         const pergunta = "Cancelar este pedido? Os itens voltam a ficar disponíveis e isso não pode ser desfeito.";
         if (novoStatus === "CANCELADO" && !window.confirm(pergunta)) return;
+        if (novoStatus === "CONCLUIDO") {
+            const falta = pedido.valorTotal - totalPago(pedido);
+            const aviso = falta > 0 ? `Ainda falta receber ${moeda(falta)}. ` : "";
+            if (!window.confirm(`${aviso}Concluir este pedido? O status não poderá mais ser alterado.`)) return;
+        }
         executar("/status", "PATCH", { status: novoStatus });
     }
 
@@ -85,18 +90,20 @@ export default function DetalhesPedido({ pedido, aoMudar, aoFechar }) {
                 <dl>
                     <dt>Evento</dt>
                     <dd><strong>{dataBR(pedido.dataEvento)}</strong> · pedido em {dataBR(pedido.dataSolicitacao)}</dd>
-                    <dt>Espaço / serviço</dt>
-                    <dd>{servico.nome} · {moeda(servico.precoBase)}</dd>
+                    {/* So pedidos antigos tem espaco; hoje o site aluga apenas materiais */}
+                    {servico.precoBase > 0 && <><dt>Espaço</dt><dd>{servico.nome} · {moeda(servico.precoBase)}</dd></>}
                     <dt>Logística e pagamento</dt>
                     <dd>
-                        {pedido.tipoEntrega === "ENTREGA" ? "Entrega no endereço do cliente" : "Retirada no Ouro Verde"}
+                        {pedido.tipoEntrega === "ENTREGA"
+                            ? `Entregar em: ${pedido.enderecoEntrega ?? "endereço do cliente"}` : "Retirada no Ouro Verde"}
                         {" · "}{nomePagamento(pedido.formaPagamento)}
+                        {pedido.pagarAte && <><br /><strong>Sem pagamento registrado, cancela sozinho após {dataBR(pedido.pagarAte)}</strong></>}
                     </dd>
                 </dl>
             </div>
 
             <h3 className="detalhe-titulo">Itens</h3>
-            <Tabela colunas={COLUNAS_ITENS} linhas={pedido.itens} chave="idMaterial" vazio="Sem itens avulsos." />
+            <Tabela colunas={COLUNAS_ITENS} linhas={pedido.itens} chave="idMaterial" vazio="Sem itens." />
             <div className="detalhe-totais">
                 <span>Total <strong>{moeda(pedido.valorTotal)}</strong></span>
                 <span>Pago <strong>{moeda(totalPago(pedido))}</strong></span>

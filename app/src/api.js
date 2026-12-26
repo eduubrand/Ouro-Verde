@@ -21,7 +21,9 @@ export async function chamarApi(caminho, metodo = "GET", dados) {
         if (resposta.status === 401 && !caminho.endsWith("/entrar")) {
             window.dispatchEvent(new Event("sessao-expirada"));
         }
-        throw new Error(corpo?.message ?? `Erro ${resposta.status} no servidor.`);
+        const erro = new Error(corpo?.message ?? `Erro ${resposta.status} no servidor.`);
+        erro.status = resposta.status; // 409 = algo mudou ou precisa de confirmacao
+        throw erro;
     }
     return corpo;
 }

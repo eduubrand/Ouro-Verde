@@ -21,6 +21,15 @@ export function somarMeses(texto, meses) {
     return new Date(Date.UTC(ano, mes - 1 + meses, Math.min(dia, ultimoDia))).toISOString().slice(0, 10);
 }
 
+const MAX_PARCELAS = 3;
+
+/** Quantas parcelas cabem ate o evento: uma hoje e as outras, uma por mes. O site e a API usam esta mesma conta. */
+export function maxParcelas(dataEvento) {
+    let quantidade = 1;
+    while (quantidade < MAX_PARCELAS && somarMeses(hoje(), quantidade) <= dataEvento) quantidade++;
+    return quantidade;
+}
+
 export function formatarBR(texto) {
     return texto.split("-").reverse().join("/");
 }
