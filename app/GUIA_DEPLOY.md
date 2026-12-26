@@ -95,6 +95,8 @@ No projeto: **Settings → Variables and Secrets → Add**. Crie as duas com o t
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
+Confira se as duas ficaram como **Secret**. As de tipo Text podem ser apagadas quando o site é publicado de novo.
+
 Cuidado: existe outra tela parecida, **Build variables**. Não é essa.
 
 Agora confira, no endereço `https://ouro-verde.SEU-NOME.workers.dev`:
