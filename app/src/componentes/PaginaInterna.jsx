@@ -2,6 +2,7 @@
 
 import { Link } from "react-router";
 import { useTitulo } from "../formatos.js";
+import BotaoTema from "./BotaoTema.jsx";
 import Marca from "./Marca.jsx";
 
 export default function PaginaInterna({ aba, sobretitulo, titulo, subtitulo, children }) {
@@ -12,6 +13,7 @@ export default function PaginaInterna({ aba, sobretitulo, titulo, subtitulo, chi
                 <div className="wrap">
                     <Marca />
                     <Link to="/#catalogo" className="voltar">← Voltar ao catálogo</Link>
+                    <BotaoTema />
                 </div>
             </header>
             <main className="pagina">

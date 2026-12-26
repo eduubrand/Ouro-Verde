@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Link, NavLink, Outlet } from "react-router";
+import BotaoTema from "../componentes/BotaoTema.jsx";
 import Modal from "../componentes/Modal.jsx";
 import { useSessao } from "../contextos/Sessao.jsx";
 import { useTitulo } from "../formatos.js";
@@ -39,11 +40,14 @@ export default function Moldura() {
                         Produtos
                     </NavLink>
                 </nav>
-                <a href="/admin/entrar" className="sidebar-sair"
-                    onClick={(e) => { e.preventDefault(); setConfirmandoSaida(true); }}>
-                    <Icone><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10" /></Icone>
-                    Sair
-                </a>
+                <div className="sidebar-rodape">
+                    <BotaoTema comTexto />
+                    <a href="/admin/entrar" className="sidebar-sair"
+                        onClick={(e) => { e.preventDefault(); setConfirmandoSaida(true); }}>
+                        <Icone><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14M10 16l-4-4 4-4M6 12h10" /></Icone>
+                        Sair
+                    </a>
+                </div>
             </aside>
 
             <main className="content"><Outlet /></main>

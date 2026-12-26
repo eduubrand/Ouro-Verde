@@ -1,5 +1,6 @@
 import { Link, Navigate, useSearchParams } from "react-router";
 import { chamarApi } from "../api.js";
+import BotaoTema from "../componentes/BotaoTema.jsx";
 import Campo from "../componentes/Campo.jsx";
 import { destinoAposLogin } from "../componentes/ExigeLogin.jsx";
 import { useEnvio } from "../componentes/useEnvio.js";
@@ -21,6 +22,7 @@ export default function EntrarAdmin() {
                 <p>Pedidos, pagamentos e estoque do Ouro Verde em um só lugar.</p>
             </section>
             <section className="login-form">
+                <BotaoTema />
                 <span className="eyebrow">Painel administrativo</span>
                 <h1>Entrar</h1>
                 <p>Acesso restrito à equipe Ouro Verde.</p>

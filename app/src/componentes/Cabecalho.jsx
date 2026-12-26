@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import { useCarrinho } from "../contextos/Carrinho.jsx";
 import { useSessao } from "../contextos/Sessao.jsx";
+import BotaoTema from "./BotaoTema.jsx";
 import CarrinhoLateral from "./CarrinhoLateral.jsx";
 import Marca from "./Marca.jsx";
 
@@ -40,10 +41,12 @@ export default function Cabecalho() {
                         <Link to="/#como-funciona" onClick={fecharMenu}>Como funciona</Link>
                         <Link to="/#contato" onClick={fecharMenu}>Contato</Link>
                         <Link to="/meus-pedidos">Meus pedidos</Link>
+                        <BotaoTema comTexto />
                         <AreaCliente className="area-cliente-menu" />
                     </nav>
                     <div className="header-acoes">
                         <AreaCliente className="area-cliente" />
+                        <BotaoTema />
                         <button type="button" className="btn-carrinho" aria-label="Abrir carrinho"
                             onClick={() => { fecharMenu(); setCarrinhoAberto(true); }}>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"

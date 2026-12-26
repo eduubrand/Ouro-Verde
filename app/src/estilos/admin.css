@@ -39,7 +39,7 @@
     height: 46px;
     object-fit: contain;
     padding: 3px;
-    background: var(--papel);
+    background: var(--sobre-escuro);
     border-radius: var(--raio-sm);
 }
 
@@ -48,7 +48,7 @@
     font-size: 1.1rem;
     font-weight: 700;
     line-height: 1.1;
-    color: var(--papel);
+    color: var(--sobre-escuro);
 }
 
 .sidebar-marca small {
@@ -93,17 +93,41 @@
 .sidebar-nav a:hover,
 .sidebar-sair:hover {
     background: rgba(255, 255, 255, .06);
-    color: var(--papel);
+    color: var(--sobre-escuro);
 }
 
 .sidebar-nav a.active {
     background: var(--verde-700);
-    color: var(--papel);
+    color: var(--sobre-escuro);
     box-shadow: inset 3px 0 0 var(--ouro);
 }
 
-.sidebar-sair {
+.sidebar-rodape {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     margin-top: auto;
+}
+
+.sidebar-rodape .btn-tema {
+    justify-content: flex-start;
+    padding: 0 12px;
+    border: 0;
+}
+
+.sidebar-rodape .btn-tema:hover {
+    background: rgba(255, 255, 255, .06);
+    color: var(--sobre-escuro);
+}
+
+.sidebar-rodape .btn-tema svg {
+    width: 18px;
+    height: 18px;
+}
+
+.login-form .btn-tema {
+    align-self: flex-end;
+    margin-bottom: 24px;
 }
 
 .content {
@@ -163,7 +187,7 @@
     font-size: 2rem;
     font-weight: 700;
     line-height: 1.1;
-    color: var(--verde-900);
+    color: var(--titulo);
     overflow-wrap: anywhere;
 }
 
@@ -231,18 +255,18 @@
     min-height: 34px;
     padding: 0 14px;
     background: transparent;
-    border: 1.5px solid var(--verde-700);
+    border: 1.5px solid var(--destaque);
     border-radius: var(--raio-sm);
     font-size: .85rem;
     font-weight: 600;
-    color: var(--verde-700);
+    color: var(--destaque);
     white-space: nowrap;
     transition: background .15s, color .15s;
 }
 
 .btn-action:hover:not(:disabled) {
     background: var(--verde-700);
-    color: var(--papel);
+    color: var(--sobre-escuro);
 }
 
 .btn-action:disabled {
@@ -256,8 +280,8 @@
 }
 
 .btn-action.excluir:hover {
-    background: var(--erro);
-    color: var(--papel);
+    background: var(--erro-forte);
+    color: var(--sobre-escuro);
 }
 
 .acoes-celula {
@@ -423,7 +447,7 @@
     margin-left: 6px;
     font-family: var(--fonte-titulo);
     font-size: 1.2rem;
-    color: var(--verde-900);
+    color: var(--titulo);
 }
 
 .linha-status {
@@ -449,7 +473,7 @@
 .linha-status .btn-action {
     min-height: 44px;
     background: var(--verde-700);
-    color: var(--papel);
+    color: var(--sobre-escuro);
 }
 
 .linha-status small {
@@ -459,9 +483,9 @@
 
 /* Modal de sair */
 #confirmLogout {
-    background: var(--erro);
-    border-color: var(--erro);
-    color: var(--papel);
+    background: var(--erro-forte);
+    border-color: var(--erro-forte);
+    color: var(--sobre-escuro);
 }
 
 /* ---------------- LOGIN DO ADMIN ---------------- */
@@ -498,7 +522,7 @@
     font-size: 1.4rem;
     font-weight: 600;
     line-height: 1.3;
-    color: var(--creme);
+    color: var(--sobre-escuro-2);
 }
 
 .login-form {
@@ -576,10 +600,18 @@
         height: 38px;
     }
 
-    .sidebar-sair {
+    .sidebar-rodape {
         grid-column: 2;
         grid-row: 1;
+        flex-direction: row;
         margin: 0;
+    }
+
+    .sidebar-rodape .btn-tema span {
+        display: none;
+    }
+
+    .sidebar-sair {
         min-height: 38px;
         padding: 0 10px;
         font-size: .9rem;

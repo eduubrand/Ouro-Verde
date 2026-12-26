@@ -33,8 +33,16 @@
     --alerta-fundo: #f7ebcf;
     --erro: #9a2b2b;
     --erro-fundo: #f6e1dc;
+    --erro-forte: #9a2b2b;
     --info: #2d5873;
     --info-fundo: #e0eaf0;
+
+    /* Cores por funcao: o tema escuro troca estas sem mexer nas areas que ja sao escuras */
+    --titulo: var(--verde-900);
+    --destaque: var(--verde-700);        /* links e contornos */
+    --botao-hover: var(--verde-900);
+    --sobre-escuro: #fffdf8;             /* texto em cima de verde */
+    --sobre-escuro-2: #f5efe3;
 
     /* Tipografia */
     --fonte-titulo: "Zilla Slab", Georgia, serif;
@@ -45,6 +53,65 @@
     --raio-sm: 4px;
     --sombra: 0 1px 2px rgba(42, 37, 31, .06), 0 6px 18px rgba(42, 37, 31, .06);
     --largura: 1180px;
+}
+
+/* ---------------- TEMA ESCURO ----------------
+   Vale quando <html data-tema="escuro">. Quem liga e desliga: componentes/BotaoTema.jsx */
+
+:root[data-tema="escuro"] {
+    color-scheme: dark; /* calendario, listas e barra de rolagem do navegador */
+
+    --creme: #111613;
+    --papel: #1a211c;
+    --linha: #333d35;
+    --linha-forte: #4a574d;
+    --tinta: #e9e5db;
+    --tinta-suave: #a9aea2;
+
+    --titulo: #f3ead6;
+    --destaque: #9cc9a9;
+    --botao-hover: #3f7857;
+    --verde-700: #2f5f43;
+    --verde-500: #7fae8e;
+    --verde-100: #22342a;
+    --ouro-escuro: #d6a95f;
+
+    --ok: #93cfa2;
+    --ok-fundo: #1d3525;
+    --alerta: #e8bd6a;
+    --alerta-fundo: #3a2e15;
+    --erro: #f0a097;
+    --erro-fundo: #3d2320;
+    --info: #9cc6e0;
+    --info-fundo: #1d303c;
+
+    --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .3);
+}
+
+.btn-tema {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 1px solid var(--linha);
+    border-radius: var(--raio-sm);
+    color: inherit;
+    font-weight: 600;
+    font-size: .95rem;
+}
+
+.btn-tema:hover {
+    border-color: var(--destaque);
+}
+
+.btn-tema svg {
+    width: 20px;
+    height: 20px;
 }
 
 /* ---------------- RESET ---------------- */
@@ -77,7 +144,7 @@ img {
 }
 
 a {
-    color: var(--verde-700);
+    color: var(--destaque);
 }
 
 button,
@@ -99,7 +166,7 @@ h4 {
     font-family: var(--fonte-titulo);
     font-weight: 700;
     line-height: 1.15;
-    color: var(--verde-900);
+    color: var(--titulo);
 }
 
 :focus-visible {
@@ -147,11 +214,11 @@ h4 {
 
 .btn-primario {
     background: var(--verde-700);
-    color: var(--papel);
+    color: var(--sobre-escuro);
 }
 
 .btn-primario:hover:not(:disabled) {
-    background: var(--verde-900);
+    background: var(--botao-hover);
 }
 
 .btn-ouro {
@@ -165,13 +232,13 @@ h4 {
 
 .btn-contorno {
     background: transparent;
-    border-color: var(--verde-700);
-    color: var(--verde-700);
+    border-color: var(--destaque);
+    color: var(--destaque);
 }
 
 .btn-contorno:hover:not(:disabled) {
     background: var(--verde-700);
-    color: var(--papel);
+    color: var(--sobre-escuro);
 }
 
 .btn-perigo {
@@ -181,8 +248,8 @@ h4 {
 }
 
 .btn-perigo:hover:not(:disabled) {
-    background: var(--erro);
-    color: var(--papel);
+    background: var(--erro-forte);
+    color: var(--sobre-escuro);
 }
 
 .btn-bloco {

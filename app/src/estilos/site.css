@@ -42,12 +42,20 @@
     width: auto;
 }
 
+/* O logo tem tracos pretos: no escuro ele precisa de um fundo claro */
+[data-tema="escuro"] .marca img {
+    height: 48px;
+    padding: 3px;
+    background: var(--sobre-escuro);
+    border-radius: var(--raio-sm);
+}
+
 .marca span {
     font-family: var(--fonte-titulo);
     font-size: 1.15rem;
     font-weight: 700;
     line-height: 1.1;
-    color: var(--verde-900);
+    color: var(--titulo);
 }
 
 .marca small {
@@ -116,14 +124,14 @@
     min-height: 44px;
     padding: 0 16px;
     background: var(--verde-700);
-    color: var(--papel);
+    color: var(--sobre-escuro);
     border: 0;
     border-radius: var(--raio-sm);
     font-weight: 600;
 }
 
 .btn-carrinho:hover {
-    background: var(--verde-900);
+    background: var(--botao-hover);
 }
 
 .btn-carrinho svg {
@@ -169,7 +177,7 @@
     width: 20px;
     height: 2px;
     margin: 0 auto;
-    background: var(--verde-900);
+    background: var(--titulo);
     position: relative;
 }
 
@@ -182,6 +190,11 @@
 
 .btn-menu span::before { top: -6px; }
 .btn-menu span::after { top: 6px; }
+
+/* No celular o botao de tema vai para dentro do menu */
+.menu .btn-tema {
+    display: none;
+}
 
 /* Cabecalho simples das paginas internas */
 .voltar {
@@ -206,7 +219,7 @@
     grid-template-columns: 1.05fr 1fr;
     min-height: min(620px, calc(100vh - 76px));
     background: var(--verde-900);
-    color: var(--creme);
+    color: var(--sobre-escuro-2);
 }
 
 .hero-texto {
@@ -223,7 +236,7 @@
 
 .hero h1 {
     font-size: clamp(2.2rem, 4.6vw, 3.6rem);
-    color: var(--papel);
+    color: var(--sobre-escuro);
     max-width: 14ch;
 }
 
@@ -247,11 +260,11 @@
 
 .hero .btn-contorno {
     border-color: rgba(245, 239, 227, .5);
-    color: var(--creme);
+    color: var(--sobre-escuro-2);
 }
 
 .hero .btn-contorno:hover {
-    background: var(--creme);
+    background: var(--sobre-escuro-2);
     color: var(--verde-900);
 }
 
@@ -310,7 +323,7 @@
 .passo {
     counter-increment: passo;
     padding-top: 18px;
-    border-top: 2px solid var(--verde-700);
+    border-top: 2px solid var(--destaque);
 }
 
 .passo::before {
@@ -353,13 +366,13 @@
 }
 
 .filtros button:hover {
-    border-color: var(--verde-700);
+    border-color: var(--destaque);
 }
 
 .filtros button.ativo {
     background: var(--verde-700);
-    border-color: var(--verde-700);
-    color: var(--papel);
+    border-color: var(--destaque);
+    color: var(--sobre-escuro);
 }
 
 .produtos {
@@ -430,7 +443,7 @@
     font-family: var(--fonte-titulo);
     font-size: 1.35rem;
     font-weight: 700;
-    color: var(--verde-900);
+    color: var(--titulo);
 }
 
 .produto-preco small {
@@ -619,7 +632,7 @@ body.carrinho-aberto .carrinho-lateral {
 .total-linha strong {
     font-family: var(--fonte-titulo);
     font-size: 1.5rem;
-    color: var(--verde-900);
+    color: var(--titulo);
 }
 
 /* ---------------- RODAPE ---------------- */
@@ -640,7 +653,7 @@ body.carrinho-aberto .carrinho-lateral {
 
 .footer h2 {
     font-size: 1.6rem;
-    color: var(--papel);
+    color: var(--sobre-escuro);
     margin-bottom: 10px;
 }
 
@@ -673,7 +686,7 @@ body.carrinho-aberto .carrinho-lateral {
 }
 
 .footer a:hover {
-    color: var(--papel);
+    color: var(--sobre-escuro);
     text-decoration: underline;
 }
 
@@ -775,7 +788,7 @@ body.carrinho-aberto .carrinho-lateral {
 }
 
 .opcao:has(input:checked) {
-    border-color: var(--verde-700);
+    border-color: var(--destaque);
     background: var(--verde-100);
 }
 
@@ -833,7 +846,7 @@ body.carrinho-aberto .carrinho-lateral {
 .linha-resumo.total span:last-child {
     font-family: var(--fonte-titulo);
     font-size: 1.5rem;
-    color: var(--verde-900);
+    color: var(--titulo);
 }
 
 .resumo .form-pilha {
@@ -1030,6 +1043,17 @@ body.carrinho-aberto .carrinho-lateral {
 
     .header-acoes {
         margin-left: auto;
+    }
+
+    .header-acoes .btn-tema {
+        display: none;
+    }
+
+    .menu .btn-tema {
+        display: inline-flex;
+        justify-content: flex-start;
+        min-height: 52px;
+        border: 0;
     }
 
     .hero {
